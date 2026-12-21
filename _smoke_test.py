@@ -7,6 +7,7 @@ from s7 import Server, SrvArea
 from s7.util import set_uint
 
 from plc_client import PlcClient, PlcConfig
+import plc_registers as reg
 
 db_data = bytearray(1024)
 db_array = (c_char * 1024).from_buffer(db_data)
@@ -51,6 +52,16 @@ try:
         assert plc.read_q_word(0) == 0x1234, "QW word write/read failed"
         assert plc.read_i_word(0) == 0x0500, "IW word read failed"
 
-        print("SMOKE_TEST_OK: DBX / INT / REAL / M-bit / MW / IW / QW all passed")
+        # 通用函数：用户自定义寄存器编号
+        reg.write_word(plc, 100, 0xABCD)
+        assert reg.read_word(plc, 100) == 0xABCD, "generic MW100 failed"
+        reg.write_dword(plc, 100, 0x12345678)
+        assert reg.read_dword(plc, 100) == 0x12345678, "generic MD100 failed"
+        reg.write_bool(plc, 0, 1, True)
+        assert reg.read_bool(plc, 0, 1) is True, "generic M0.1 failed"
+        reg.write_bool(plc, 1, 2, False)
+        assert reg.read_bool(plc, 1, 2) is False, "generic M1.2 failed"
+
+        print("SMOKE_TEST_OK: DBX/INT/REAL/M-bit/MW/IW/QW + generic MW/MD/M-bit all passed")
 finally:
     server.stop()

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from s7 import Area, Client
-from s7.util import get_uint, set_uint
+from s7.util import get_dword, get_uint, set_dword, set_uint
 
 logger = logging.getLogger(__name__)
 
@@ -154,3 +154,16 @@ class PlcClient:
         data = bytearray(2)
         set_uint(data, 0, value & 0xFFFF)
         self._client.write_area(Area.PA, 0, offset, data)
+
+    # ---------- M 区双字 (MD) ----------
+    def read_m_dword(self, offset: int) -> int:
+        """读取 MD（DWORD，无符号），offset 为字节偏移（如 MD100 传 100）。"""
+        self._ensure_connected()
+        return get_dword(self._client.mb_read(offset, 4), 0)
+
+    def write_m_dword(self, offset: int, value: int) -> None:
+        """写入 MD（DWORD），offset 为字节偏移。"""
+        self._ensure_connected()
+        data = bytearray(4)
+        set_dword(data, 0, value & 0xFFFFFFFF)
+        self._client.mb_write(offset, 4, data)
