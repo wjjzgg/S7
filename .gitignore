@@ -9,7 +9,7 @@ dist/
 *.egg-info/
 .eggs/
 
-# Unit test / coverage reports
+# Unit AC1-TEL1-tests / coverage reports
 htmlcov/
 .coverage
 .coverage.*
@@ -32,7 +32,7 @@ venv.bak/
 # PyCharm
 .idea/
 *.iml
-test/
+AC1-TEL1-tests/
 
 # OS
 .DS_Store

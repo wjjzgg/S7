@@ -3,7 +3,7 @@
 职责边界：
   plc_client.py     —— S7 通讯底层（连接、字节读写）
   plc_registers.py  —— 本文件：地址映射 + 通用读写函数
-  ac1.py / ac3.py    —— 测试脚本：仅做函数调用
+  ac1_cycle_enable.py / ac3_cycle_enable.py    —— 测试脚本：仅做函数调用
 
 通用函数（寄存器编号由用户自定义传入）：
   read_word(plc, 100)      -> MW100     单字 WORD
@@ -204,23 +204,32 @@ def print_ac3_status(plc: PlcClient) -> None:
         print(f"  M{byte}.{bit}  {name:18s} = {read_bool(plc, byte, bit)}")
 
 
-def toggle_enable(plc: PlcClient, byte: int, bit: int, cycles: int = 5,
-                  on_sec: float = 1.0, off_sec: float = 1.0) -> None:
-    """反复上下使能：对指定布尔位循环 ON/OFF 翻转。
 
-    byte/bit: 目标位，如 EnableAxis=M0.0 传 (0, 0)
-    cycles:   循环次数
-    on_sec:   每次使能保持秒数
-    off_sec:  每次失能保持秒数
+
+
+def cycle_enable_word(plc: PlcClient, reg: int, cycles: int = 5,
+                      step_sec: float = 1.0) -> None:
+    """反复上下使能：向 MWreg 依次写入 0-6-7-F（上使能）、F-6（下使能）。
+
+    reg:       目标字寄存器编号，如 0 -> MW0
+    cycles:    循环次数
+    step_sec:  每步之间的延时秒数
     """
+    up = (0x0, 0x6, 0x7, 0xF)    # 上使能序列
+    down = (0xF, 0x6)            # 下使能序列
     for i in range(1, cycles + 1):
-        write_bool(plc, byte, bit, True)
-        print(f"[{i}/{cycles}] M{byte}.{bit} = ON  (使能)")
-        time.sleep(on_sec)
-        write_bool(plc, byte, bit, False)
-        print(f"[{i}/{cycles}] M{byte}.{bit} = OFF (失能)")
-        time.sleep(off_sec)
-    print(f"反复使能完成，共 {cycles} 次")
+        print(f"--- 第 {i}/{cycles} 轮：上使能 ---")
+        for value in up:
+            write_word(plc, reg, value)
+            print(f"  MW{reg} = 16#{value:04X} (上使能)")
+            time.sleep(step_sec)
+        print(f"--- 第 {i}/{cycles} 轮：下使能 ---")
+        for value in down:
+            write_word(plc, reg, value)
+            print(f"  MW{reg} = 16#{value:04X} (下使能)")
+            time.sleep(step_sec)
+    write_word(plc, reg, 0x0)
+    print(f"反复上下使能完成，共 {cycles} 轮，MW{reg} 已归零")
 
 
 def run_interactive(plc: PlcClient) -> None:
