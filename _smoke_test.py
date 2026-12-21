@@ -4,6 +4,7 @@ import time
 from ctypes import c_char
 
 from s7 import Server, SrvArea
+from s7.util import set_uint
 
 from plc_client import PlcClient, PlcConfig
 
@@ -11,10 +12,17 @@ db_data = bytearray(1024)
 db_array = (c_char * 1024).from_buffer(db_data)
 mk_data = bytearray(256)
 mk_array = (c_char * 256).from_buffer(mk_data)
+pe_data = bytearray(128)
+set_uint(pe_data, 0, 0x0500)  # 必须在 register 前设置，Server 会复制缓冲区
+pe_array = (c_char * 128).from_buffer(pe_data)
+pa_data = bytearray(128)
+pa_array = (c_char * 128).from_buffer(pa_data)
 
 server = Server()
 server.register_area(SrvArea.DB, 1, db_array)
 server.register_area(SrvArea.MK, 0, mk_array)
+server.register_area(SrvArea.PE, 0, pe_array)
+server.register_area(SrvArea.PA, 0, pa_array)
 server.start(tcp_port=1102)
 time.sleep(0.3)
 
@@ -37,6 +45,12 @@ try:
         plc.write_m_bit(0, 0, False)
         assert plc.read_m_bit(0, 0) is False, "M bit clear failed"
 
-        print("SMOKE_TEST_OK: DBX bit / INT / REAL / M-bit read-write all passed")
+        plc.write_m_word(0, 0x0340)
+        assert plc.read_m_word(0) == 0x0340, "MW word write/read failed"
+        plc.write_q_word(0, 0x1234)
+        assert plc.read_q_word(0) == 0x1234, "QW word write/read failed"
+        assert plc.read_i_word(0) == 0x0500, "IW word read failed"
+
+        print("SMOKE_TEST_OK: DBX / INT / REAL / M-bit / MW / IW / QW all passed")
 finally:
     server.stop()

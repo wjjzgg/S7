@@ -13,7 +13,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from s7 import Client
+from s7 import Area, Client
+from s7.util import get_uint, set_uint
 
 logger = logging.getLogger(__name__)
 
@@ -122,3 +123,34 @@ class PlcClient:
         else:
             data[0] = data[0] & (~(1 << bit_offset) & 0xFF)
         self._client.mb_write(byte_offset, 1, data)
+
+    # ---------- M 区字 (MW) ----------
+    def read_m_word(self, offset: int) -> int:
+        """读取 MW（WORD，无符号），offset 为字节偏移。"""
+        self._ensure_connected()
+        return get_uint(self._client.mb_read(offset, 2), 0)
+
+    def write_m_word(self, offset: int, value: int) -> None:
+        """写入 MW（WORD），offset 为字节偏移。"""
+        self._ensure_connected()
+        data = bytearray(2)
+        set_uint(data, 0, value & 0xFFFF)
+        self._client.mb_write(offset, 2, data)
+
+    # ---------- 输入字 (IW) / 输出字 (QW) ----------
+    def read_i_word(self, offset: int) -> int:
+        """读取物理输入字 IW（WORD），offset 为字节偏移。"""
+        self._ensure_connected()
+        return get_uint(self._client.read_area(Area.PE, 0, offset, 2), 0)
+
+    def read_q_word(self, offset: int) -> int:
+        """读取输出字 QW（WORD），offset 为字节偏移。"""
+        self._ensure_connected()
+        return get_uint(self._client.read_area(Area.PA, 0, offset, 2), 0)
+
+    def write_q_word(self, offset: int, value: int) -> None:
+        """写入物理输出字 QW（WORD），offset 为字节偏移。"""
+        self._ensure_connected()
+        data = bytearray(2)
+        set_uint(data, 0, value & 0xFFFF)
+        self._client.write_area(Area.PA, 0, offset, data)
