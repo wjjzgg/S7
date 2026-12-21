@@ -204,6 +204,25 @@ def print_ac3_status(plc: PlcClient) -> None:
         print(f"  M{byte}.{bit}  {name:18s} = {read_bool(plc, byte, bit)}")
 
 
+def toggle_enable(plc: PlcClient, byte: int, bit: int, cycles: int = 5,
+                  on_sec: float = 1.0, off_sec: float = 1.0) -> None:
+    """反复上下使能：对指定布尔位循环 ON/OFF 翻转。
+
+    byte/bit: 目标位，如 EnableAxis=M0.0 传 (0, 0)
+    cycles:   循环次数
+    on_sec:   每次使能保持秒数
+    off_sec:  每次失能保持秒数
+    """
+    for i in range(1, cycles + 1):
+        write_bool(plc, byte, bit, True)
+        print(f"[{i}/{cycles}] M{byte}.{bit} = ON  (使能)")
+        time.sleep(on_sec)
+        write_bool(plc, byte, bit, False)
+        print(f"[{i}/{cycles}] M{byte}.{bit} = OFF (失能)")
+        time.sleep(off_sec)
+    print(f"反复使能完成，共 {cycles} 次")
+
+
 def run_interactive(plc: PlcClient) -> None:
     """交互菜单：仅调用本模块的函数。"""
     while True:

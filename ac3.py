@@ -28,11 +28,14 @@ if __name__ == "__main__":
     try:
         with PlcClient(cfg) as plc:
             print("连接成功。\n")
-            # 写入示例：设置 ModePos 与 Position
+            # 初始化：设置 ModePos 与 Position
             reg.write_dword(plc, reg.MODE_POS, 1)
             reg.write_dword(plc, reg.POSITION, 1000)
-            reg.write_bool(plc, 0, 0, True)   # EnableAxis = M0.0
-            print("已写入示例：MD100=1, MD110=1000, M0.0=True\n")
+            print("已初始化：MD100(ModePos)=1, MD110(Position)=1000\n")
+
+            # 反复上下使能 EnableAxis = M0.0（5 次，每次 ON/OFF 各 1 秒）
+            reg.toggle_enable(plc, byte=0, bit=0, cycles=5, on_sec=1.0, off_sec=1.0)
+
             reg.print_ac3_status(plc)
     except ConnectionError as exc:
         log.error("PLC 通讯失败: %s", exc)
